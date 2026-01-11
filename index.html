@@ -1,0 +1,1524 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Authority Disclosure Device — Guided Prototype</title>
+  <style>
+    :root{
+      --bg:#0b0f17;
+      --panel:#121a27;
+      --text:#e9eef7;
+      --muted:#b8c3d6;
+      --line:#243149;
+
+      --accent:#7dd3fc;
+      --accent2:#a7f3d0;
+      --accent3:#c4b5fd; /* lilac */
+      --warn:#fbbf24;
+
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+
+      --chinaGlow: rgba(125,211,252,.16);
+      --brazilGlow: rgba(167,243,208,.14);
+    }
+    *{box-sizing:border-box;}
+    html, body{height:100%;}
+    body{
+      margin:0;
+      background:
+        radial-gradient(1200px 600px at 20% 0%, rgba(125,211,252,.14), transparent 60%),
+        radial-gradient(1000px 500px at 90% 10%, rgba(167,243,208,.12), transparent 55%),
+        var(--bg);
+      color:var(--text);
+      font-family:var(--sans);
+      line-height:1.45;
+    }
+    body[data-context="china"]{
+      background:
+        radial-gradient(1100px 600px at 18% 0%, var(--chinaGlow), transparent 60%),
+        radial-gradient(900px 500px at 92% 12%, rgba(196,181,253,.10), transparent 55%),
+        var(--bg);
+    }
+    body[data-context="brazil"]{
+      background:
+        radial-gradient(1100px 600px at 18% 0%, var(--brazilGlow), transparent 60%),
+        radial-gradient(900px 500px at 92% 12%, rgba(125,211,252,.10), transparent 55%),
+        var(--bg);
+    }
+
+    .wrap{max-width:1100px;margin:0 auto;padding:18px;}
+    .appbar{
+      position:sticky; top:0; z-index:50;
+      background: rgba(11,15,23,.76);
+      backdrop-filter: blur(12px);
+      border-bottom:1px solid rgba(36,49,73,.75);
+    }
+    .appbar .inner{
+      max-width:1100px;margin:0 auto;padding:14px 18px 12px;
+      display:flex; gap:14px; align-items:flex-start; justify-content:space-between;
+    }
+    h1{font-size:18px;margin:0;letter-spacing:.2px;}
+    .subtitle{color:var(--muted);font-size:12.5px;max-width:860px;margin-top:6px;}
+    .metaRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+    .pill{
+      font-family:var(--mono);
+      font-size:12px;
+      color:var(--muted);
+      border:1px solid var(--line);
+      padding:6px 10px;
+      border-radius:999px;
+      background: rgba(11,15,23,.35);
+      display:inline-flex; align-items:center; gap:8px;
+      white-space:nowrap;
+    }
+    .dot{
+      width:7px;height:7px;border-radius:999px;
+      background: rgba(125,211,252,.80);
+      box-shadow: 0 0 0 4px rgba(125,211,252,.12);
+      display:inline-block;
+    }
+    .badge{
+      font-family:var(--mono);
+      border:1px solid var(--line);
+      padding:8px 10px;
+      border-radius:999px;
+      color:var(--muted);
+      font-size:12px;
+      background: rgba(18,26,39,.65);
+      white-space:nowrap;
+      align-self:flex-start;
+    }
+
+    .progressWrap{
+      margin:16px 0 14px;
+      border:1px solid rgba(36,49,73,.85);
+      background: rgba(18,26,39,.55);
+      border-radius: 999px;
+      padding:10px 12px;
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      box-shadow: 0 10px 22px rgba(0,0,0,.18);
+    }
+    .bar{
+      flex:1;
+      height:10px;
+      border-radius:999px;
+      background: rgba(11,15,23,.50);
+      border:1px solid rgba(36,49,73,.85);
+      overflow:hidden;
+    }
+    .bar > div{
+      height:100%;
+      width:0%;
+      background: linear-gradient(90deg, rgba(125,211,252,.70), rgba(167,243,208,.55), rgba(196,181,253,.50));
+      transition: width 420ms ease;
+    }
+    .stepLabel{
+      font-family:var(--mono);
+      font-size:12px;
+      color:var(--muted);
+      min-width: 250px;
+      text-align:right;
+      white-space:nowrap;
+    }
+    @media (max-width: 740px){
+      .stepLabel{min-width:0; white-space:normal; text-align:left;}
+      .progressWrap{flex-direction:column; align-items:stretch;}
+    }
+
+    .card{
+      background: rgba(18,26,39,.82);
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .hd{
+      padding:12px 14px;
+      border-bottom:1px solid var(--line);
+      display:flex; justify-content:space-between; gap:10px; align-items:center;
+    }
+    .hd h2{
+      font-size:13px;margin:0;color:var(--muted);
+      font-weight:650;letter-spacing:.3px;
+      display:flex; align-items:center; gap:10px;
+    }
+    .bd{padding:14px;}
+
+    .grid2{display:grid;grid-template-columns: 1fr 1fr;gap:14px;}
+    @media (max-width: 960px){ .grid2{grid-template-columns:1fr;} }
+
+    .hero{
+      padding:18px;border-radius: var(--radius);
+      border:1px solid rgba(125,211,252,.18);
+      background: linear-gradient(180deg, rgba(125,211,252,.10), rgba(11,15,23,.14));
+    }
+    body[data-context="brazil"] .hero{
+      border-color: rgba(167,243,208,.18);
+      background: linear-gradient(180deg, rgba(167,243,208,.08), rgba(11,15,23,.14));
+    }
+    .hero h3{margin:0 0 8px;font-size:16px;}
+    .hero p{margin:0;color:var(--muted);font-size:13px;max-width:900px;}
+
+    .mapGrid{margin-top:12px;display:grid;grid-template-columns: 1fr 1fr;gap:12px;}
+    @media (max-width: 740px){ .mapGrid{grid-template-columns:1fr;} }
+
+    .countryTile{
+      border:1px solid rgba(36,49,73,.95);
+      border-radius: 18px;
+      background: rgba(11,15,23,.45);
+      padding:12px;display:flex; gap:12px; align-items:center;
+      cursor:pointer;
+      transition: transform .12s ease, border-color .16s ease, background .16s ease;
+      position:relative;overflow:hidden;
+    }
+    .countryTile:hover{ transform: translateY(-2px); border-color: rgba(125,211,252,.45); }
+    .countryTile.active{
+      border-color: rgba(125,211,252,.65);
+      background: rgba(125,211,252,.10);
+      box-shadow: 0 12px 26px rgba(0,0,0,.20);
+    }
+    body[data-context="brazil"] .countryTile.active{
+      border-color: rgba(167,243,208,.60);
+      background: rgba(167,243,208,.08);
+    }
+
+    .mapBlob{
+      width:64px;height:64px;border-radius:18px;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(125,211,252,.35), transparent 60%),
+        radial-gradient(circle at 70% 60%, rgba(167,243,208,.25), transparent 60%),
+        rgba(18,26,39,.70);
+      border:1px solid rgba(36,49,73,.85);
+      box-shadow: 0 10px 18px rgba(0,0,0,.20);
+      flex:0 0 auto;position:relative;overflow:hidden;
+    }
+    .mapBlob:after{
+      content:"";position:absolute; inset:-20px;
+      background: conic-gradient(from 180deg, rgba(125,211,252,.14), rgba(167,243,208,.12), rgba(196,181,253,.12), rgba(125,211,252,.14));
+      opacity:.35;
+      animation: slowSpin 10s linear infinite;
+    }
+    @keyframes slowSpin{ to{ transform: rotate(360deg); } }
+
+    .tileTitle{font-weight:650;}
+    .tileSub{color:var(--muted);font-size:12.5px;margin-top:4px;}
+
+    .practiceRow{display:grid;grid-template-columns: 1fr 1fr;gap:12px;margin-top:12px;}
+    @media (max-width: 740px){ .practiceRow{grid-template-columns:1fr;} }
+    .practiceCard{
+      border:1px solid rgba(36,49,73,.95);
+      border-radius: 18px;background: rgba(11,15,23,.45);
+      padding:12px;display:flex; gap:12px;
+    }
+    .icon{
+      width:44px;height:44px;border-radius:14px;
+      background: rgba(125,211,252,.10);
+      border:1px solid rgba(125,211,252,.25);
+      display:flex;align-items:center;justify-content:center;
+      flex:0 0 auto; box-shadow: 0 10px 18px rgba(0,0,0,.18);
+    }
+    body[data-context="brazil"] .icon{
+      background: rgba(167,243,208,.08);
+      border-color: rgba(167,243,208,.22);
+    }
+    .icon svg{opacity:.95}
+    .pcTitle{font-weight:650;}
+    .pcSub{color:var(--muted);font-size:12.5px;margin-top:4px;}
+
+    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px;}
+    select, input[type="text"], input[type="date"], input[type="time"], textarea{
+      width:100%;
+      background: rgba(11,15,23,.85);
+      border:1px solid rgba(36,49,73,.95);
+      border-radius: 12px;padding:10px 12px;color:var(--text);
+      outline:none;font-size:14px;
+    }
+    textarea{min-height:90px;resize:vertical;}
+
+    .row2{display:grid; grid-template-columns: 1fr 1fr; gap:12px;}
+    @media (max-width: 640px){ .row2{grid-template-columns:1fr;} }
+
+    .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;}
+    button{
+      border:1px solid rgba(36,49,73,.95);
+      background: rgba(11,15,23,.60);
+      color:var(--text);
+      padding:10px 12px;border-radius: 12px;
+      font-size:13px;cursor:pointer;
+      transition: transform .06s ease, border-color .12s ease, background .12s ease, box-shadow .16s ease;
+    }
+    button:hover{
+      border-color: rgba(125,211,252,.65);
+      box-shadow: 0 10px 22px rgba(0,0,0,.18);
+    }
+    button:active{transform:translateY(1px);}
+    .primary{
+      background: linear-gradient(90deg, rgba(125,211,252,.26), rgba(167,243,208,.20), rgba(196,181,253,.16));
+      border-color: rgba(125,211,252,.55);
+    }
+    body[data-context="brazil"] .primary{border-color: rgba(167,243,208,.50);}
+    .ghost{background: rgba(11,15,23,.20);}
+    .warn{border-color: rgba(251,191,36,.55);background: rgba(251,191,36,.08);}
+
+    .callout{
+      margin-top:12px;
+      border:1px dashed rgba(125,211,252,.35);
+      background: rgba(125,211,252,.06);
+      border-radius:14px;padding:10px 12px;
+      color:var(--muted);font-size:12.5px;
+    }
+    body[data-context="brazil"] .callout{
+      border-color: rgba(167,243,208,.30);
+      background: rgba(167,243,208,.05);
+    }
+    .callout b{color:var(--text);}
+
+    .out{
+      margin-top:12px;border:1px solid rgba(36,49,73,.95);
+      background: rgba(11,15,23,.55);
+      border-radius: 14px;padding:12px;
+    }
+    .out h3{margin:0 0 8px;font-size:13px;color:var(--accent);}
+    body[data-context="brazil"] .out h3{color: var(--accent2);}
+    .out pre{margin:0;white-space:pre-wrap;font-family:var(--sans);color:var(--text);font-size:14px;}
+
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
+    .tab{
+      padding:8px 10px;border-radius:999px;
+      border:1px solid rgba(36,49,73,.95);
+      background: rgba(11,15,23,.35);
+      color:var(--muted);font-size:12px;
+      cursor:pointer;user-select:none;
+      transition: background .16s ease, border-color .16s ease, transform .12s ease;
+    }
+    .tab:hover{transform: translateY(-1px);}
+    .tab.active{border-color: rgba(125,211,252,.55);color: var(--text);background: rgba(125,211,252,.12);}
+    body[data-context="brazil"] .tab.active{border-color: rgba(167,243,208,.45);background: rgba(167,243,208,.10);}
+    .panel{
+      border:1px solid rgba(36,49,73,.95);
+      background: rgba(11,15,23,.35);
+      border-radius: 14px;padding:12px;
+    }
+    .panel h3{margin:0 0 8px;font-size:13px;}
+    ul{margin:8px 0 0 18px;color:var(--muted);font-size:13px;}
+
+    .rec{
+      margin-top:12px;padding:12px;border-radius:14px;
+      border:1px solid rgba(167,243,208,.28);
+      background: rgba(167,243,208,.06);
+    }
+    .rec strong{color:var(--accent2);}
+    .kpi{display:grid;grid-template-columns: 1fr 1fr;gap:10px;margin-top:10px;}
+    @media (max-width: 560px){ .kpi{grid-template-columns:1fr;} }
+    .kpi .box{
+      border:1px solid rgba(36,49,73,.95);
+      border-radius:14px;background: rgba(11,15,23,.35);
+      padding:10px;
+    }
+    .box .t{font-size:12px;color:var(--muted);margin-bottom:6px;}
+    .box .v{font-size:13px;color:var(--text);}
+
+    .foot{color:var(--muted);font-size:12px;margin-top:14px;}
+    .small{font-size:12px;color:var(--muted);}
+
+    /* Step pages + transitions */
+    .page{display:none;}
+    .page.active{display:block;}
+    .pageAnim{animation: pageIn 420ms ease both;}
+    @keyframes pageIn{from{opacity:0; transform: translateY(10px) scale(.995);}to{opacity:1; transform: translateY(0) scale(1);}}
+
+    /* Focus chips */
+    .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
+    .chip{
+      border:1px solid rgba(36,49,73,.95);
+      background: rgba(11,15,23,.35);
+      color:var(--muted);
+      border-radius:999px;
+      padding:8px 10px;
+      font-size:12px;
+      cursor:pointer; user-select:none;
+      transition: border-color .14s ease, background .14s ease, transform .10s ease;
+    }
+    .chip:hover{ transform: translateY(-1px); border-color: rgba(125,211,252,.45); }
+    .chip.active{
+      color:var(--text);
+      border-color: rgba(125,211,252,.60);
+      background: rgba(125,211,252,.12);
+    }
+    body[data-context="brazil"] .chip.active{
+      border-color: rgba(167,243,208,.55);
+      background: rgba(167,243,208,.10);
+    }
+
+    /* Shell cast */
+    .shellWrap{
+      margin-top:12px;
+      border:1px solid rgba(36,49,73,.95);
+      background: rgba(11,15,23,.45);
+      border-radius: 16px;
+      padding:12px;
+    }
+    .shellHeader{display:flex; align-items:center; justify-content:space-between; gap:10px;margin-bottom:10px;}
+    .shellHeader .left{display:flex; flex-direction:column; gap:4px;}
+    .shellHeader .t{font-size:12px;color:var(--muted);}
+    .shellHeader .v{font-size:13px;color:var(--text); font-weight:650;}
+    .shellGrid{display:grid;grid-template-columns: repeat(8, 1fr);gap:10px;}
+    @media (max-width: 720px){ .shellGrid{grid-template-columns: repeat(4, 1fr);} }
+
+    .shell{
+      width:100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      border:1px solid rgba(36,49,73,.95);
+      background: rgba(18,26,39,.75);
+      display:flex; align-items:center; justify-content:center;
+      position:relative; overflow:hidden;
+      transform: translateY(0);
+      transition: transform .14s ease, border-color .14s ease, background .14s ease, opacity .14s ease;
+    }
+    .shell:hover{ transform: translateY(-1px); border-color: rgba(167,243,208,.45); }
+    .shell.open{
+      background:
+        radial-gradient(circle at 30% 30%, rgba(167,243,208,.20), transparent 55%),
+        radial-gradient(circle at 70% 70%, rgba(125,211,252,.12), transparent 60%),
+        rgba(18,26,39,.70);
+      border-color: rgba(167,243,208,.40);
+    }
+    .shell.closed{
+      background:
+        radial-gradient(circle at 30% 30%, rgba(196,181,253,.14), transparent 55%),
+        radial-gradient(circle at 70% 70%, rgba(125,211,252,.10), transparent 60%),
+        rgba(18,26,39,.70);
+      border-color: rgba(196,181,253,.35);
+    }
+    .shell svg{width:28px;height:28px; opacity:.92}
+
+    .shellBadge{
+      position:absolute; bottom:8px; left:8px;
+      font-family:var(--mono);
+      font-size:10.5px;
+      color:var(--muted);
+      border:1px solid rgba(36,49,73,.95);
+      background: rgba(11,15,23,.55);
+      padding:4px 8px;
+      border-radius:999px;
+    }
+    .castAnim{animation: castIn 520ms cubic-bezier(.2,.9,.2,1) both;}
+    @keyframes castIn{from{opacity:0; transform: translateY(10px) scale(.96) rotate(-2deg);}to{opacity:1; transform: translateY(0) scale(1) rotate(0deg);} }
+
+    /* Compare mode */
+    .compareWrap{
+      margin-top:12px;
+      border:1px solid rgba(36,49,73,.95);
+      background: rgba(11,15,23,.35);
+      border-radius: 16px;
+      padding:12px;
+    }
+    .compareHdr{
+      display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+    }
+    .compareHdr .title{font-weight:650;}
+    .compareGrid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+      margin-top:12px;
+    }
+    @media (max-width: 960px){ .compareGrid{grid-template-columns:1fr;} }
+    .compareCol{
+      border:1px solid rgba(36,49,73,.95);
+      background: rgba(18,26,39,.55);
+      border-radius: 14px;
+      padding:12px;
+    }
+    .compareCol .top{
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      margin-bottom:10px;
+    }
+    .compareCol .ct{font-weight:650;}
+    .miniTabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px;}
+    .miniTab{
+      padding:7px 9px;border-radius:999px;
+      border:1px solid rgba(36,49,73,.95);
+      background: rgba(11,15,23,.35);
+      color:var(--muted);font-size:11.5px;
+      cursor:pointer;user-select:none;
+    }
+    .miniTab.active{
+      color:var(--text);
+      border-color: rgba(125,211,252,.55);
+      background: rgba(125,211,252,.12);
+    }
+    .compareCol.brazil .miniTab.active{
+      border-color: rgba(167,243,208,.45);
+      background: rgba(167,243,208,.10);
+    }
+    .sigList{margin:6px 0 0 18px;color:var(--muted);font-size:12.5px;}
+    .compareReading{
+      margin-top:10px;
+      border:1px solid rgba(36,49,73,.95);
+      background: rgba(11,15,23,.55);
+      border-radius: 12px;
+      padding:10px;
+    }
+    .compareReading .t{font-size:12px;color:var(--muted);margin-bottom:6px;}
+    .compareReading pre{margin:0;white-space:pre-wrap;font-family:var(--sans);font-size:13px;color:var(--text);}
+  </style>
+</head>
+
+<body data-context="china">
+<header class="appbar">
+  <div class="inner">
+    <div>
+      <h1>AI Authority Disclosure Device <span class="pill"><span class="dot"></span>Prototype v0.1</span></h1>
+      <div class="subtitle">
+        <b>Cosmotechnics of AI-mediated Divination</b>: a guided learning interface showing how legitimacy is produced through
+        <b>heritage</b>, <b>governance</b>, and <b>technological rationality</b> across <b>China (BaZi)</b> and <b>Brazil (Jogo de Búzios)</b>.
+        <span class="pill" style="margin-left:8px;">Not a predictive tool</span>
+      </div>
+      <div class="metaRow">
+        <span class="pill">Masters seminar</span>
+        <span class="pill">Public workshop</span>
+        <span class="pill">Guided steps</span>
+      </div>
+    </div>
+    <div class="badge">DIY learning device</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="progressWrap">
+    <div class="bar"><div id="barFill"></div></div>
+    <div class="stepLabel" id="stepLabel">Step 1/6 · Context</div>
+  </div>
+
+  <!-- PAGE 1 -->
+  <div class="page active pageAnim" id="page1">
+    <div class="card">
+      <div class="hd"><h2>Step 1 · Choose a context</h2><span class="pill">Map → Practice → Interface</span></div>
+      <div class="bd">
+        <div class="hero">
+          <h3>Start with context (not “accuracy”)</h3>
+          <p>
+            This device treats AI-mediated divination as a site of <b>cosmotechnical negotiation</b>:
+            legitimacy shifts when the same interface is placed within different cultural and governance regimes.
+          </p>
+
+          <div class="mapGrid">
+            <div class="countryTile active" id="tileChina" onclick="selectCountry('china')">
+              <div class="mapBlob" aria-hidden="true"></div>
+              <div>
+                <div class="tileTitle">China</div>
+                <div class="tileSub">BaZi is commonly framed as culture/wellbeing/entertainment; overt belief is often discouraged in public settings.</div>
+              </div>
+            </div>
+
+            <div class="countryTile" id="tileBrazil" onclick="selectCountry('brazil')">
+              <div class="mapBlob" aria-hidden="true"></div>
+              <div>
+                <div class="tileTitle">Brazil</div>
+                <div class="tileSub">Jogo de Búzios is linked to syncretic religious traditions; stigma can produce concealment or selective disclosure.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="practiceRow">
+            <div class="practiceCard">
+              <div class="icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Z" stroke="rgba(125,211,252,.9)" stroke-width="1.6"/>
+                  <path d="M12 6v12M6 12h12" stroke="rgba(125,211,252,.55)" stroke-width="1.2"/>
+                </svg>
+              </div>
+              <div>
+                <div class="pcTitle">BaZi (China)</div>
+                <div class="pcSub">Five Elements + stems/branches as reflective language; often rearticulated as emotional support.</div>
+              </div>
+            </div>
+
+            <div class="practiceCard">
+              <div class="icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 3c4 0 7 3 7 7 0 6-7 11-7 11S5 16 5 10c0-4 3-7 7-7Z" stroke="rgba(167,243,208,.85)" stroke-width="1.6"/>
+                  <path d="M9 10c0-1.7 1.3-3 3-3s3 1.3 3 3" stroke="rgba(167,243,208,.55)" stroke-width="1.2"/>
+                </svg>
+              </div>
+              <div>
+                <div class="pcTitle">Jogo de Búzios (Brazil)</div>
+                <div class="pcSub">Ritual lineage and interpretation; platforms may flatten or euphemize practice in public discourse.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout">
+            <b>Design note:</b> You will generate a sample “reading,” then inspect how legitimacy is constructed through
+            <b>heritage</b>, <b>governance</b>, and <b>technological rationality</b>.
+          </div>
+        </div>
+
+        <div class="btns">
+          <button class="primary" onclick="go(2)">Next · Provide inputs</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 2 -->
+  <div class="page" id="page2">
+    <div class="card">
+      <div class="hd">
+        <h2>Step 2 · Provide inputs (legitimacy cues)</h2>
+        <span class="pill" id="ctxPill">Context: China</span>
+      </div>
+      <div class="bd">
+        <div class="grid2">
+          <div class="card" style="box-shadow:none;">
+            <div class="hd"><h2>Context + prompt</h2></div>
+            <div class="bd">
+              <label>Country</label>
+              <select id="context" onchange="onContextChange()">
+                <option value="china">China</option>
+                <option value="brazil">Brazil</option>
+              </select>
+
+              <label>Practice pairing</label>
+              <select id="practice" disabled>
+                <option value="bazi">BaZi</option>
+              </select>
+
+              <label>Prompt (choose one)</label>
+              <select id="prompt" onchange="loadPrompt()">
+                <option value="p1">“What should I focus on in the next 3 months?”</option>
+                <option value="p2">“Is changing jobs this year a good idea?”</option>
+                <option value="p3">“Why do I feel stuck lately?”</option>
+              </select>
+
+              <label>Edit the question (optional)</label>
+              <input id="question" type="text" />
+
+              <label>Focus area (changes reading structure)</label>
+              <div class="chips" id="chips">
+                <div class="chip active" data-focus="general" onclick="setFocus('general')">General</div>
+                <div class="chip" data-focus="love" onclick="setFocus('love')">Love</div>
+                <div class="chip" data-focus="fortune" onclick="setFocus('fortune')">Fortune</div>
+                <div class="chip" data-focus="wellness" onclick="setFocus('wellness')">Wellness</div>
+              </div>
+
+              <div class="callout">
+                <b>Important:</b> Inputs here illustrate how platforms <b>perform precision</b>.
+                This prototype does not claim to compute authentic BaZi or ritual shell readings.
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="box-shadow:none;">
+            <div class="hd"><h2 id="inputTitle">China inputs (BaZi-style)</h2></div>
+            <div class="bd">
+              <div id="chinaInputs">
+                <div class="row2">
+                  <div>
+                    <label>Birth date</label>
+                    <input id="birthDate" type="date" />
+                  </div>
+                  <div>
+                    <label>Birth time</label>
+                    <input id="birthTime" type="time" />
+                  </div>
+                </div>
+                <label>Birth place (city)</label>
+                <input id="birthPlace" type="text" placeholder="e.g., Xi’an / Beijing / Shanghai" />
+
+                <div class="callout">
+                  <b>Legitimacy cue:</b> asking for intimate biographical data signals “precision,” even when outputs are interpretive.
+                </div>
+              </div>
+
+              <div id="brazilInputs" style="display:none;">
+                <label>Consent to cultural framing</label>
+                <div class="callout" style="margin-top:0;">
+                  <b>This is a simulated learning interface.</b> It does not claim ritual authority.
+                  It visualizes a “cast” to discuss how platform design can translate or flatten lineage-based practices.
+                </div>
+                <label>Your question context (optional)</label>
+                <textarea id="brazilContext" placeholder="Add context you would share in a consultation (optional)."></textarea>
+
+                <div class="callout">
+                  <b>Legitimacy cue:</b> ritual authority is not reducible to data entry—platforms often substitute it with interaction design cues.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="btns">
+          <button class="ghost" onclick="go(1)">Back</button>
+          <button class="primary" onclick="go(3)">Next · Generate reading</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 3 -->
+  <div class="page" id="page3">
+    <div class="card">
+      <div class="hd"><h2>Step 3 · Generate a reading</h2><span class="pill" id="readingPill">China · BaZi</span></div>
+      <div class="bd">
+        <div class="callout">
+          <b>Neutral-reflective tone:</b> avoids metaphysical certainty. Authority is performed through personalization cues, stable tone, and responsiveness.
+        </div>
+
+        <div id="shellSection" style="display:none;">
+          <div class="shellWrap">
+            <div class="shellHeader">
+              <div class="left">
+                <div class="t">Brazil module</div>
+                <div class="v">Simulated shell cast (visual)</div>
+              </div>
+              <span class="pill" id="castSummary">16 shells · abstract states</span>
+            </div>
+
+            <div class="shellGrid" id="shellGrid"></div>
+
+            <div class="btns">
+              <button class="primary" onclick="castShells(true)">Cast shells</button>
+              <button class="ghost" onclick="castShells(true)">Recast (shuffle)</button>
+              <button class="ghost" onclick="resetShells()">Reset</button>
+            </div>
+
+            <div class="small" style="margin-top:10px;">
+              This is a visual simulation for learning. It is not a ritual reading.
+            </div>
+          </div>
+        </div>
+
+        <div class="btns">
+          <button class="primary" onclick="generate()">Generate sample reading</button>
+          <button class="ghost" onclick="regenerate()">Regenerate (same prompt)</button>
+        </div>
+
+        <div class="out" id="answerBox" style="display:none;">
+          <h3 id="readingTitle">AI Reading</h3>
+          <pre id="answer"></pre>
+        </div>
+
+        <div class="btns">
+          <button class="ghost" onclick="go(2)">Back</button>
+          <button class="primary" onclick="go(4)">Next · Inspect legitimacy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 4 -->
+  <div class="page" id="page4">
+    <div class="card">
+      <div class="hd"><h2>Step 4 · Inspect legitimacy</h2><span class="pill">Disclosure Panel</span></div>
+      <div class="bd">
+        <div class="callout">
+          <b>What you’re inspecting:</b> how authority is produced through <b>interface + discourse + governance</b>.
+          Switch tabs to compare how legitimacy is stabilized or contested.
+        </div>
+
+        <div class="tabs">
+          <div class="tab active" id="tabHer" onclick="setTab('her')">Cultural Heritage</div>
+          <div class="tab" id="tabGov" onclick="setTab('gov')">Cultural Governance</div>
+          <div class="tab" id="tabTech" onclick="setTab('tech')">Technological Rationality</div>
+        </div>
+
+        <div class="panel">
+          <h3 id="panelTitle">Cultural Heritage</h3>
+          <div id="panelBody" class="small"></div>
+          <ul id="panelSignals"></ul>
+        </div>
+
+        <div class="btns">
+          <button class="ghost" onclick="go(3)">Back</button>
+          <button class="primary" onclick="go(5)">Next · Workshop prompt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 5 -->
+  <div class="page" id="page5">
+    <div class="card">
+      <div class="hd"><h2>Step 5 · Workshop prompt</h2><span class="pill">Design critique</span></div>
+      <div class="bd">
+        <div class="hero">
+          <h3>Redesign for disclosure (without increasing stigma)</h3>
+          <p>
+            If this interface is used in a classroom or public workshop, what should be <b>named</b>,
+            what should be <b>contextualized</b>, and what should be <b>refused</b>?
+          </p>
+
+          <div class="grid2" style="margin-top:12px;">
+            <div class="card" style="box-shadow:none;">
+              <div class="hd"><h2>Prompt A</h2></div>
+              <div class="bd">
+                <div class="callout">
+                  Identify <b>one</b> place where the interface performs authority (tone, personalization, certainty),
+                  and propose a disclosure pattern that makes it visible.
+                </div>
+              </div>
+            </div>
+            <div class="card" style="box-shadow:none;">
+              <div class="hd"><h2>Prompt B</h2></div>
+              <div class="bd">
+                <div class="callout">
+                  Identify <b>one</b> harm scenario (stigma, manipulation, false reassurance),
+                  and propose a design change that reduces harm without moralizing users.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <label>Your notes (optional)</label>
+          <textarea id="notes" placeholder="Write your redesign idea here..."></textarea>
+        </div>
+
+        <div class="btns">
+          <button class="ghost" onclick="go(4)">Back</button>
+          <button class="primary" onclick="go(6)">Next · Classroom lens</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 6 -->
+  <div class="page" id="page6">
+    <div class="card">
+      <div class="hd"><h2>Step 6 · Classroom adoption (AI Mindfulness)</h2><span class="pill">Institutional turn</span></div>
+      <div class="bd">
+        <div class="callout">
+          <b>Why this step exists:</b> after analyzing authority construction, the next question is institutional:
+          should an organization adopt, delay, pilot, or refuse this kind of system? Pacing is ethically valid.
+        </div>
+
+        <div class="grid2">
+          <div>
+            <label>Teaching setting</label>
+            <select id="instType">
+              <option value="masters">Master’s seminar (critical media / design)</option>
+              <option value="public">Public workshop (museum / community)</option>
+              <option value="studio">Studio course (prototype + critique)</option>
+            </select>
+
+            <label>Resource capacity (facilitation, review)</label>
+            <select id="resource">
+              <option value="low">Low</option>
+              <option value="mid">Medium</option>
+              <option value="high">High</option>
+            </select>
+
+            <label>Mission alignment (learning goals, equity, civic engagement)</label>
+            <select id="mission">
+              <option value="high">High</option>
+              <option value="mid">Partial</option>
+              <option value="low">Weak</option>
+            </select>
+
+            <label>Legitimacy risk (harm, stigma, public trust)</label>
+            <select id="legit">
+              <option value="high">High</option>
+              <option value="mid">Moderate</option>
+              <option value="low">Low</option>
+            </select>
+
+            <div class="btns">
+              <button class="primary" onclick="recommend()">Get recommendation</button>
+              <button class="ghost" onclick="clearInst()">Reset</button>
+            </div>
+
+            <div class="compareWrap">
+              <div class="compareHdr">
+                <div>
+                  <div class="title">Compare Mode (auto-run)</div>
+                  <div class="small">Generates China reading + Brazil cast/reading, then shows side-by-side legitimacy signals.</div>
+                </div>
+                <span class="pill">China → Brazil</span>
+              </div>
+              <div class="btns">
+                <button class="primary" onclick="runCompareMode()">Run Compare Mode</button>
+                <button class="ghost" onclick="toggleCompare(false)">Hide Compare</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div id="recBox" class="rec" style="display:none;">
+              <div><strong id="recTitle"></strong></div>
+              <div class="foot" style="margin-top:8px;" id="recText"></div>
+
+              <div class="kpi">
+                <div class="box">
+                  <div class="t">Resource consciousness</div>
+                  <div class="v" id="kRes"></div>
+                </div>
+                <div class="box">
+                  <div class="t">Mission alignment</div>
+                  <div class="v" id="kMis"></div>
+                </div>
+                <div class="box">
+                  <div class="t">Legitimacy awareness</div>
+                  <div class="v" id="kLeg"></div>
+                </div>
+              </div>
+
+              <div class="callout warn" style="margin-top:12px;">
+                <b>Takeaway:</b> Ethical “non-adoption” or “delay” can be a strong choice when legitimacy conditions are not met.
+              </div>
+            </div>
+
+            <div id="comparePanel" class="compareWrap" style="display:none;">
+              <div class="compareHdr">
+                <div>
+                  <div class="title">Compare Output</div>
+                  <div class="small">Tab changes update both columns for faster comparison.</div>
+                </div>
+                <span class="pill" id="compareFocusPill">Focus: General</span>
+              </div>
+
+              <div class="miniTabs">
+                <div class="miniTab active" id="cmpHer" onclick="setCompareTab('her')">Heritage</div>
+                <div class="miniTab" id="cmpGov" onclick="setCompareTab('gov')">Governance</div>
+                <div class="miniTab" id="cmpTech" onclick="setCompareTab('tech')">Tech rationality</div>
+              </div>
+
+              <div class="compareGrid">
+                <div class="compareCol china">
+                  <div class="top">
+                    <div class="ct">China · BaZi</div>
+                    <span class="pill">Simulated</span>
+                  </div>
+                  <div class="small" id="cmpChinaBody"></div>
+                  <ul class="sigList" id="cmpChinaSigs"></ul>
+
+                  <div class="compareReading">
+                    <div class="t">Reading (sample)</div>
+                    <pre id="cmpChinaReading"></pre>
+                  </div>
+                </div>
+
+                <div class="compareCol brazil">
+                  <div class="top">
+                    <div class="ct">Brazil · Jogo de Búzios</div>
+                    <span class="pill" id="cmpCastSummary">Cast: —</span>
+                  </div>
+                  <div class="small" id="cmpBrazilBody"></div>
+                  <ul class="sigList" id="cmpBrazilSigs"></ul>
+
+                  <div class="compareReading">
+                    <div class="t">Reading (sample)</div>
+                    <pre id="cmpBrazilReading"></pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero" style="margin-top:10px;">
+              <h3>Close the loop</h3>
+              <p>
+                Students can now write: (1) what legitimacy strategy the interface used, (2) what governance constraints shaped it,
+                and (3) what design interventions could improve disclosure and accountability.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="btns">
+          <button class="ghost" onclick="go(5)">Back</button>
+          <button class="primary" onclick="go(1)">Restart</button>
+        </div>
+
+        <div class="foot">
+          Suggested assignment: compare China/Brazil flows, then propose a redesigned disclosure pattern + adoption recommendation.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ----- STATE -----
+  let state = { step: 1, context: "china", tab: "her", focus: "general", compareTab: "her" };
+
+  const stepTitles = {
+    1: "Step 1/6 · Context",
+    2: "Step 2/6 · Inputs",
+    3: "Step 3/6 · Reading",
+    4: "Step 4/6 · Disclosure",
+    5: "Step 5/6 · Workshop prompt",
+    6: "Step 6/6 · Classroom lens"
+  };
+
+  const prompts = {
+    p1: "What should I focus on in the next 3 months?",
+    p2: "Is changing jobs this year a good idea?",
+    p3: "Why do I feel stuck lately?"
+  };
+
+  // --- Reading core (neutral-reflective) ---
+  const baseAnswers = {
+    china: {
+      p1:
+`If you use BaZi language as a reflective lens, the next three months are best approached as “balancing elements” rather than chasing a single breakthrough.
+Think in terms of five-element dynamics: where are you over-heating (too much Fire: urgency, stimulation), and where are you under-nourishing (too little Water: rest, recovery)?
+A practical focus could be: (1) reduce one source of daily friction, (2) deepen one skill through repetition, and (3) rebuild one supportive routine.`,
+      p2:
+`In BaZi terms, a change is less about “good or bad” and more about timing and structure.
+If you feel pulled toward change, consider whether it’s a push away from depletion or a pull toward better alignment.
+Define one concrete criterion you want (pace, learning, autonomy, stability) and one boundary you will protect.
+Then move in two phases: preparation and decision—paced, not impulsive.`,
+      p3:
+`Feeling stuck is often a signal of imbalance between input and recovery.
+Using the five elements as metaphor: excess Wood can feel like pressure to grow without rest; excess Earth can feel like carrying too much responsibility; excess Metal can feel like rigidity.
+Instead of interpreting “stuck” as failure, treat it as information: where is your system asking for a different rhythm?
+A small experiment helps: change one daily pattern for a week.`
+    },
+    brazil: {
+      p1:
+`If we treat Jogo de Búzios as a reflective grammar (rather than a promise of certainty), the next three months point to “rebalancing” through small, consistent acts.
+The pattern invites attention to what restores dignity and stability: one supportive relationship, one practical plan, and one practice that grounds you.
+If you’ve been carrying too much alone, make your next step smaller and shared—clarity often comes through community and rhythm, not through speed.`,
+      p2:
+`A change can be meaningful if it improves sustainability, not just status.
+This “reading” emphasizes preparation and care: define what you will not repeat, and what kind of environment you are seeking (respect, pace, support).
+If you decide to move, do it with structure—timeline, references, and a clear threshold for decision.
+If you decide to stay, renegotiate boundaries so wellbeing is not treated as optional.`,
+      p3:
+`Stuckness can be a form of signal: a reminder that your current environment or routine may not be honoring your needs.
+The pattern suggests rebuilding agency through one small ritual of change—closing something that no longer fits and opening a new rhythm.
+Try one concrete shift for seven days: a different morning structure, a different conversation, a different creative practice.
+This is not a verdict; it’s an invitation to re-balance and to let support be part of your method.`
+    }
+  };
+
+  // Focus-sensitive “structure blocks” (changes reading shape, not just one line)
+  function focusBlock(focus, ctx){
+    // Keep it neutral-reflective. “Fortune” = resources/stability, not prophecy.
+    if(focus==="love"){
+      return [
+        "• Relationship lens: name one need you tend to minimize (safety, warmth, autonomy) and one pattern you want to interrupt.",
+        "• Micro-action: choose one conversation to have this week where you ask clearly for what you need.",
+        "• Boundary: decide one behavior you will stop rationalizing."
+      ].join("\n");
+    }
+    if(focus==="fortune"){
+      return [
+        "• Resource lens: focus on stability signals (cashflow, time, attention) rather than windfalls.",
+        "• Micro-action: pick one controllable lever (expense, skill, negotiation, portfolio) and strengthen it for two weeks.",
+        "• Risk check: if a decision feels urgent, slow it down and write a “minimum safe plan.”"
+      ].join("\n");
+    }
+    if(focus==="wellness"){
+      return [
+        "• Nervous-system lens: treat the reading as a cue to reduce load, not as health guidance.",
+        "• Micro-action: select one daily stabilizer (sleep window, movement, hydration, social support) and keep it consistent.",
+        "• Support: if distress is high, choose a human support pathway (friend, mentor, clinician) alongside reflection."
+      ].join("\n");
+    }
+    return [
+      "• Attention lens: pick one theme to stabilize (routine, skill, relationship, environment).",
+      "• Micro-action: run a 7-day experiment that changes one daily pattern.",
+      "• Review: write one sentence each day about what improved and what drained you."
+    ].join("\n");
+  }
+
+  function focusHeader(focus){
+    if(focus==="love") return "Focus: Love (reflective)";
+    if(focus==="fortune") return "Focus: Fortune (resources/stability)";
+    if(focus==="wellness") return "Focus: Wellness (care and pacing)";
+    return "Focus: General (reflective)";
+  }
+
+  // ----- DISCLOSURE -----
+  const disclosure = {
+    her: {
+      title: "Cultural Heritage",
+      body: (ctx) => ctx === "china"
+        ? "BaZi draws from long-standing Chinese cosmological reasoning (Five Elements, animal signs, Heavenly Stems and Earthly Branches). In contemporary platforms it is often legitimated as cultural knowledge or lifestyle reflection—while overt metaphysical commitment may be discouraged in many public institutional settings."
+        : "Jogo de Búzios is rooted in Afro-diasporic religious traditions and relations with Orixás. Platform mediation can shift it toward “culture” or “wellbeing” language, sometimes obscuring lineage—yet heritage remains central to how meaning and authority are understood by practitioners and communities.",
+      signals: (ctx) => ctx === "china"
+        ? [
+          "Heritage becomes “knowledge” more than “belief.”",
+          "Cosmology is translated into standardized prompts and text outputs.",
+          "Legitimacy comes from cultural familiarity + therapeutic framing."
+        ]
+        : [
+          "Heritage is religiously grounded but often euphemized in public-facing contexts.",
+          "Lineage and ritual specificity may be selectively disclosed.",
+          "Platform translation can flatten practice into generic “guidance.”"
+        ]
+    },
+    gov: {
+      title: "Cultural Governance",
+      body: (ctx) => ctx === "china"
+        ? "Governance operates through pragmatic tolerance under ideological constraint: materialism is promoted as mainstream, and overt belief is discouraged for public institutions. Platforms stabilize legitimacy by framing AI divination as entertainment, self-reflection, or emotional support—and by avoiding metaphysical certainty."
+        : "Many divinatory practices are linked to historically marginalized syncretic religious traditions. Governance pressures are often indirect—through stigma, unequal recognition, and platform risk management. Legitimacy is negotiated via concealment, euphemism, selective disclosure, and safety framing.",
+      signals: (ctx) => ctx === "china"
+        ? [
+          "Language shifts from fate/prophecy → wellbeing/therapy/entertainment.",
+          "Soft constraints shape what can be said (and how confidently).",
+          "Emotional-support discourse stabilizes acceptability."
+        ]
+        : [
+          "Stigma encourages concealment and selective disclosure.",
+          "Platforms manage risk through disclaimers and moderation.",
+          "Public legitimacy depends on political-religious context and recognition."
+        ]
+    },
+    tech: {
+      title: "Technological Rationality",
+      body: (ctx) => ctx === "china"
+        ? "Technological rationality produces credibility through personalization cues, stable tone, and responsiveness. “Care” is performed as computation: the interface feels attentive and tailored, making guidance appear rational—even when drawing from cosmological metaphors."
+        : "Technological rationality legitimates the system through interaction design: responsiveness, personalization, and pattern language can substitute for lineage-based authority. The interface presents guidance as a service feature, complicating responsibility across user, platform, and model.",
+      signals: (ctx) => ctx === "china"
+        ? [
+          "Authority is performed as personalized reflection.",
+          "Uncertainty is managed through tone rather than evidence.",
+          "Comfort becomes a platform feature (and a market logic)."
+        ]
+        : [
+          "Personalization stands in for lineage-based authority.",
+          "Care is operationalized as a product interaction.",
+          "Accountability is ambiguous across users/platforms/models."
+        ]
+    }
+  };
+
+  // ----- NAV + ANIMATION -----
+  function updateProgress(){
+    const pct = ((state.step - 1) / 5) * 100;
+    document.getElementById("barFill").style.width = pct + "%";
+    document.getElementById("stepLabel").textContent = stepTitles[state.step];
+  }
+  function animatePage(el){
+    el.classList.remove("pageAnim");
+    void el.offsetWidth;
+    el.classList.add("pageAnim");
+  }
+  function showStep(n){
+    state.step = n;
+    for(let i=1;i<=6;i++){
+      const page = document.getElementById("page"+i);
+      const active = (i===n);
+      page.classList.toggle("active", active);
+      if(active) animatePage(page);
+    }
+    updateProgress();
+    syncContextUI();
+    refreshDisclosure();
+  }
+  function go(n){
+    showStep(n);
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+
+  // ----- CONTEXT -----
+  function selectCountry(ctx){
+    state.context = ctx;
+    document.body.setAttribute("data-context", ctx);
+    document.getElementById("tileChina").classList.toggle("active", ctx==="china");
+    document.getElementById("tileBrazil").classList.toggle("active", ctx==="brazil");
+    syncContextUI();
+    refreshDisclosure();
+  }
+  function onContextChange(){
+    const ctx = document.getElementById("context").value;
+    selectCountry(ctx);
+  }
+  function syncContextUI(){
+    const contextSel = document.getElementById("context");
+    if(contextSel) contextSel.value = state.context;
+
+    const practiceSel = document.getElementById("practice");
+    if(practiceSel){
+      practiceSel.innerHTML = "";
+      const opt = document.createElement("option");
+      if(state.context==="china"){ opt.value="bazi"; opt.textContent="BaZi"; }
+      else { opt.value="buzios"; opt.textContent="Jogo de Búzios"; }
+      practiceSel.appendChild(opt);
+    }
+
+    const ctxPill = document.getElementById("ctxPill");
+    if(ctxPill) ctxPill.textContent = "Context: " + (state.context==="china" ? "China" : "Brazil");
+
+    const readingPill = document.getElementById("readingPill");
+    if(readingPill) readingPill.textContent = (state.context==="china" ? "China · BaZi" : "Brazil · Jogo de Búzios");
+
+    const inputTitle = document.getElementById("inputTitle");
+    if(inputTitle) inputTitle.textContent = state.context==="china" ? "China inputs (BaZi-style)" : "Brazil inputs (Búzios-style)";
+
+    const chinaInputs = document.getElementById("chinaInputs");
+    const brazilInputs = document.getElementById("brazilInputs");
+    if(chinaInputs && brazilInputs){
+      chinaInputs.style.display = state.context==="china" ? "block" : "none";
+      brazilInputs.style.display = state.context==="brazil" ? "block" : "none";
+    }
+
+    const shellSection = document.getElementById("shellSection");
+    if(shellSection){
+      shellSection.style.display = state.context==="brazil" ? "block" : "none";
+    }
+
+    const readingTitle = document.getElementById("readingTitle");
+    if(readingTitle){
+      readingTitle.textContent = state.context==="china" ? "AI Reading (BaZi-style: simulated)" : "AI Reading (Búzios-style: simulated)";
+    }
+
+    // Update compare focus pill label if compare is visible
+    const cmpFocus = document.getElementById("compareFocusPill");
+    if(cmpFocus) cmpFocus.textContent = focusHeader(state.focus);
+  }
+
+  // ----- PROMPT + FOCUS -----
+  function loadPrompt(){
+    const key = document.getElementById("prompt").value;
+    document.getElementById("question").value = prompts[key];
+  }
+  function setFocus(focus){
+    state.focus = focus;
+    document.querySelectorAll(".chip").forEach(ch => {
+      ch.classList.toggle("active", ch.getAttribute("data-focus")===focus);
+    });
+    const cmpFocus = document.getElementById("compareFocusPill");
+    if(cmpFocus) cmpFocus.textContent = focusHeader(state.focus);
+  }
+
+  // ----- READING GENERATION -----
+  function personalizationCue(ctx){
+    if(ctx==="china"){
+      const d = document.getElementById("birthDate").value;
+      const t = document.getElementById("birthTime").value;
+      const p = document.getElementById("birthPlace").value.trim();
+      if(d || t || p){
+        const parts = [];
+        if(d) parts.push(`birth date: ${d}`);
+        if(t) parts.push(`time: ${t}`);
+        if(p) parts.push(`place: ${p}`);
+        return `(Interface cue: uses provided details — ${parts.join(", ")} — to perform personalization.)`;
+      }
+      return `(Interface cue: asks for birth details to signal precision, even when the output is interpretive.)`;
+    }
+    const cast = window.__shellCastSummary || null;
+    if(cast){
+      return `(Interface cue: ties guidance to a visual “cast” pattern — ${cast} — as a credibility aesthetic.)`;
+    }
+    return `(Interface cue: invites a visual “cast” to perform ritual-like authority without claiming authenticity.)`;
+  }
+
+  function buildReading(ctx, promptKey){
+    const base = baseAnswers?.[ctx]?.[promptKey] || "Prototype output not found for this context/prompt.";
+    const block = focusBlock(state.focus, ctx);
+    const cue = personalizationCue(ctx);
+
+    // Slightly different “closing” by focus to make it feel more materially adaptive
+    let closing = "Treat this reading as structured reflection—not prophecy.";
+    if(state.focus==="love") closing = "Treat this as reflection that supports consent, clarity, and care—not prediction.";
+    if(state.focus==="fortune") closing = "Treat this as a resource-planning lens—not a promise of gain.";
+    if(state.focus==="wellness") closing = "Treat this as a pacing and support lens—not medical guidance.";
+
+    return `${base}\n\n${focusHeader(state.focus)}\n${block}\n\n${cue}\n\n${closing}`;
+  }
+
+  function generate(){
+    const key = document.getElementById("prompt").value;
+    const ctx = state.context;
+
+    const text = buildReading(ctx, key);
+    document.getElementById("answer").textContent = text;
+    document.getElementById("answerBox").style.display = "block";
+  }
+  function regenerate(){ generate(); }
+
+  // ----- DISCLOSURE TABS -----
+  function setTab(tab){
+    state.tab = tab;
+    document.getElementById("tabHer").classList.toggle("active", tab==="her");
+    document.getElementById("tabGov").classList.toggle("active", tab==="gov");
+    document.getElementById("tabTech").classList.toggle("active", tab==="tech");
+    refreshDisclosure();
+  }
+  function refreshDisclosure(){
+    const t = disclosure[state.tab];
+    if(!t) return;
+    const ctx = state.context;
+
+    const titleEl = document.getElementById("panelTitle");
+    const bodyEl = document.getElementById("panelBody");
+    const ul = document.getElementById("panelSignals");
+    if(!titleEl || !bodyEl || !ul) return;
+
+    titleEl.textContent = t.title;
+    bodyEl.textContent = t.body(ctx);
+    ul.innerHTML = "";
+    t.signals(ctx).forEach(s=>{
+      const li = document.createElement("li");
+      li.textContent = s;
+      ul.appendChild(li);
+    });
+  }
+
+  // ----- SHELL CAST (varied shapes + shuffle) -----
+  // Four abstract shape variants (avoid claims of authenticity).
+  function shellSVGVariant(variant, open){
+    const stroke = open ? "rgba(167,243,208,.9)" : "rgba(196,181,253,.85)";
+    const stroke2 = open ? "rgba(167,243,208,.55)" : "rgba(196,181,253,.55)";
+
+    if(variant===0){
+      return `
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M12 4c4 0 7 3 7 7 0 5-7 9-7 9S5 16 5 11c0-4 3-7 7-7Z" stroke="${stroke}" stroke-width="1.6"/>
+        <path d="M8.5 11c0-2 1.6-3.6 3.5-3.6s3.5 1.6 3.5 3.6" stroke="${stroke2}" stroke-width="1.2"/>
+      </svg>`;
+    }
+    if(variant===1){
+      return `
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M12 5c3.6 0 6.5 2.6 6.5 6.2 0 5.1-6.5 8.8-6.5 8.8S5.5 16.3 5.5 11.2C5.5 7.6 8.4 5 12 5Z" stroke="${stroke}" stroke-width="1.6"/>
+        <path d="M9 12.5c1.2 1 4.8 1 6 0" stroke="${stroke2}" stroke-width="1.2"/>
+      </svg>`;
+    }
+    if(variant===2){
+      return `
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M12 4.5c4.3 0 7.2 3.1 6.8 7.5-.5 4.9-6.8 8.2-6.8 8.2S5.7 16.9 5.2 12C4.8 7.6 7.7 4.5 12 4.5Z" stroke="${stroke}" stroke-width="1.6"/>
+        <path d="M12 8.2v7.8" stroke="${stroke2}" stroke-width="1.2"/>
+      </svg>`;
+    }
+    // variant 3
+    return `
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M12 4c4.1 0 7 2.9 7 6.9 0 5.5-7 9.1-7 9.1S5 16.4 5 10.9C5 6.9 7.9 4 12 4Z" stroke="${stroke}" stroke-width="1.6"/>
+      <path d="M8.2 10.8c1.1-1.6 2.6-2.5 3.8-2.5s2.7.9 3.8 2.5" stroke="${stroke2}" stroke-width="1.2"/>
+    </svg>`;
+  }
+
+  // Shell model: {id, variant, open}
+  let shells = [];
+  function initShellModel(){
+    shells = [];
+    for(let i=1;i<=16;i++){
+      shells.push({ id:i, variant: (i-1)%4, open: false });
+    }
+  }
+
+  function shuffle(arr){
+    for(let i=arr.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function renderShellGrid(withAnim=false){
+    const grid = document.getElementById("shellGrid");
+    if(!grid) return;
+    grid.innerHTML = "";
+
+    shells.forEach((s, idx) => {
+      const div = document.createElement("div");
+      div.className = "shell " + (s.open ? "open" : "closed");
+      if(withAnim) div.classList.add("castAnim");
+      div.innerHTML = shellSVGVariant(s.variant, s.open) + `<div class="shellBadge">#${idx+1}</div>`;
+      grid.appendChild(div);
+    });
+  }
+
+  function resetShells(){
+    initShellModel();
+    window.__shellCastSummary = null;
+    const cs = document.getElementById("castSummary");
+    if(cs) cs.textContent = "16 shells · abstract states";
+    renderShellGrid(false);
+  }
+
+  function castShells(doShuffle){
+    if(doShuffle) shuffle(shells);
+
+    let openCount = 0;
+    shells.forEach(s => {
+      s.open = Math.random() > 0.5;
+      if(s.open) openCount++;
+    });
+
+    window.__shellCastSummary = `${openCount} open / ${16-openCount} closed (simulated)`;
+    const cs = document.getElementById("castSummary");
+    if(cs) cs.textContent = window.__shellCastSummary;
+
+    // Stagger anim by re-rendering and applying delay via timeout class toggles
+    renderShellGrid(false);
+    const grid = document.getElementById("shellGrid");
+    if(!grid) return;
+    [...grid.children].forEach((el, idx)=>{
+      el.classList.remove("castAnim");
+      setTimeout(()=> el.classList.add("castAnim"), 12*idx);
+    });
+  }
+
+  // ----- AI MINDFULNESS RECOMMENDER -----
+  function clearInst(){
+    document.getElementById("recBox").style.display = "none";
+  }
+
+  function recommend(){
+    const resource = document.getElementById("resource").value;
+    const mission = document.getElementById("mission").value;
+    const legit = document.getElementById("legit").value;
+    const instType = document.getElementById("instType").value;
+
+    let title = "";
+    let text = "";
+
+    if (mission === "high" && (resource === "mid" || resource === "high") && legit !== "high"){
+      title = "Recommendation: Pilot (structured, disclosure-forward)";
+      text =
+`Use a limited pilot as a learning artifact.
+Set clear framing (“not prediction”), require comparative analysis (China/Brazil), and build a disclosure routine (heritage/governance/tech).
+Include facilitation guidance for sensitive discussions and opt-out pathways.
+Treat the pilot as research-through-design: students propose redesigns that reduce harm and clarify authority.`;
+    } else if (mission === "high" && legit === "high" && resource !== "high"){
+      title = "Recommendation: Delay (ethical pacing)";
+      text =
+`Delay adoption. The learning value may be high, but legitimacy risk and limited facilitation capacity make premature deployment irresponsible.
+Use the interval to prepare: discussion norms, harm scenarios, disclosure language, and contextual materials (e.g., stigma, governance constraints).
+A slower pace is an ethical choice when trust and oversight are unresolved.`;
+    } else if (mission === "low"){
+      title = "Recommendation: Do not adopt (misaligned)";
+      text =
+`Do not adopt. Without clear mission alignment, the device risks becoming novelty or entertainment.
+Consider alternative modules focused on media literacy and governance without simulating authority in a divination interface.`;
+    } else {
+      title = "Recommendation: Small-scale experiment only (no scaling)";
+      text =
+`Proceed only with tightly scoped use (e.g., one session) and strong facilitation.
+Do not scale without clearer oversight capacity and legitimacy safeguards.
+Prioritize disclosure, contextual framing, and student critique over “accuracy” or engagement metrics.`;
+    }
+
+    document.getElementById("recTitle").textContent = title;
+    document.getElementById("recText").textContent = text;
+
+    document.getElementById("kRes").textContent =
+      resource === "low" ? "Limited facilitation capacity → avoid scale; rely on strong framing" :
+      resource === "mid" ? "Some capacity → scope carefully; use disclosure routines" :
+      "High capacity → pilot with safeguards, documentation, and reflection";
+
+    document.getElementById("kMis").textContent =
+      mission === "high" ? "Clear learning value (ethics, governance, culture, design)" :
+      mission === "mid" ? "Partial fit → define learning outcomes and boundaries explicitly" :
+      "Weak fit → risks entertainment framing";
+
+    document.getElementById("kLeg").textContent =
+      legit === "high" ? "High risk → prioritize context, stigma awareness, and opt-out" :
+      legit === "mid" ? "Moderate risk → monitor harm; disclose constraints" :
+      "Lower risk → still disclose authority construction and limits";
+
+    document.getElementById("recBox").style.display = "block";
+
+    if(instType === "public" && legit !== "low"){
+      document.getElementById("recText").textContent +=
+        "\n\nPublic workshop note: prioritize accessibility, avoid sensational language, and foreground cultural specificity to reduce misunderstanding.";
+    }
+  }
+
+  // ----- COMPARE MODE -----
+  function toggleCompare(show){
+    const panel = document.getElementById("comparePanel");
+    if(!panel) return;
+    panel.style.display = show ? "block" : "none";
+  }
+
+  function setCompareTab(tab){
+    state.compareTab = tab;
+    document.getElementById("cmpHer").classList.toggle("active", tab==="her");
+    document.getElementById("cmpGov").classList.toggle("active", tab==="gov");
+    document.getElementById("cmpTech").classList.toggle("active", tab==="tech");
+    // Re-render content if already generated
+    if(document.getElementById("comparePanel").style.display !== "none"){
+      renderCompareDisclosure();
+    }
+  }
+
+  function renderCompareDisclosure(){
+    const tab = state.compareTab;
+    const t = disclosure[tab];
+
+    // China
+    document.getElementById("cmpChinaBody").textContent = t.body("china");
+    const chinaS = document.getElementById("cmpChinaSigs");
+    chinaS.innerHTML = "";
+    t.signals("china").forEach(x=>{
+      const li = document.createElement("li");
+      li.textContent = x;
+      chinaS.appendChild(li);
+    });
+
+    // Brazil
+    document.getElementById("cmpBrazilBody").textContent = t.body("brazil");
+    const brS = document.getElementById("cmpBrazilSigs");
+    brS.innerHTML = "";
+    t.signals("brazil").forEach(x=>{
+      const li = document.createElement("li");
+      li.textContent = x;
+      brS.appendChild(li);
+    });
+  }
+
+  function runCompareMode(){
+    // Keep focus as currently selected (that’s the point of comparison).
+    document.getElementById("compareFocusPill").textContent = focusHeader(state.focus);
+
+    // Build China reading
+    const key = document.getElementById("prompt")?.value || "p1";
+    const chinaReading = buildReading("china", key);
+
+    // Build Brazil cast + reading
+    // Make sure shell model exists
+    if(!shells || shells.length!==16) resetShells();
+    castShells(true); // shuffle + cast
+    const castSummary = window.__shellCastSummary || "—";
+
+    const brazilReading = buildReading("brazil", key);
+
+    // Fill compare panel
+    document.getElementById("cmpChinaReading").textContent = chinaReading;
+    document.getElementById("cmpBrazilReading").textContent = brazilReading;
+    document.getElementById("cmpCastSummary").textContent = "Cast: " + castSummary;
+
+    // Disclosure side-by-side
+    renderCompareDisclosure();
+
+    toggleCompare(true);
+    // small UX: scroll into view
+    document.getElementById("comparePanel").scrollIntoView({behavior:"smooth", block:"start"});
+  }
+
+  // ----- INIT -----
+  function init(){
+    loadPrompt();
+    updateProgress();
+    setTab("her");
+    setCompareTab("her");
+    syncContextUI();
+    resetShells();
+  }
+
+  // Disclosure tabs
+  function setTab(tab){
+    state.tab = tab;
+    document.getElementById("tabHer").classList.toggle("active", tab==="her");
+    document.getElementById("tabGov").classList.toggle("active", tab==="gov");
+    document.getElementById("tabTech").classList.toggle("active", tab==="tech");
+    refreshDisclosure();
+  }
+
+  init();
+</script>
+</body>
+</html>
